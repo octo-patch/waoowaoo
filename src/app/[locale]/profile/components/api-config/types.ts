@@ -113,6 +113,8 @@ export const PRESET_MODELS: PresetModel[] = [
     { modelId: 'qwen3.5-plus', name: 'Qwen 3.5 Plus', type: 'llm', provider: 'bailian' },
     { modelId: 'qwen3.5-flash', name: 'Qwen 3.5 Flash', type: 'llm', provider: 'bailian' },
     // MiniMax 官方文本模型
+    { modelId: 'MiniMax-M2.7', name: 'MiniMax M2.7', type: 'llm', provider: 'minimax' },
+    { modelId: 'MiniMax-M2.7-highspeed', name: 'MiniMax M2.7 Highspeed', type: 'llm', provider: 'minimax' },
     { modelId: 'MiniMax-M2.5', name: 'MiniMax M2.5', type: 'llm', provider: 'minimax' },
     { modelId: 'MiniMax-M2.5-highspeed', name: 'MiniMax M2.5 Highspeed', type: 'llm', provider: 'minimax' },
     { modelId: 'MiniMax-M2.1', name: 'MiniMax M2.1', type: 'llm', provider: 'minimax' },

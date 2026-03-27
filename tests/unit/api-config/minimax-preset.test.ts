@@ -13,6 +13,8 @@ describe('api-config minimax preset', () => {
       .filter((model) => model.provider === 'minimax' && model.type === 'llm')
       .map((model) => model.modelId)
 
+    expect(minimaxLlmModelIds).toContain('MiniMax-M2.7')
+    expect(minimaxLlmModelIds).toContain('MiniMax-M2.7-highspeed')
     expect(minimaxLlmModelIds).toContain('MiniMax-M2.5')
     expect(minimaxLlmModelIds).toContain('MiniMax-M2.5-highspeed')
     expect(minimaxLlmModelIds).toContain('MiniMax-M2.1')
