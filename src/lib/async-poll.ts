@@ -3,7 +3,7 @@ import { logInfo as _ulogInfo, logError as _ulogError } from '@/lib/logging/core
 /**
  * 统一异步任务轮询模块
  * 
- * 🔥 统一格式：PROVIDER:TYPE:REQUEST_ID
+ * Unified format: PROVIDER:TYPE:REQUEST_ID
  * 
  * 例如：
  * - FAL:VIDEO:fal-ai/wan/v2.6:abc123
@@ -125,7 +125,7 @@ export function parseExternalId(externalId: string): {
         const type = parts[1]
         const requestId = parts.slice(2).join(':')
         if ((type !== 'VIDEO' && type !== 'IMAGE') || !requestId) {
-            throw new Error(`无效 MINIMAX externalId: "${externalId}"，应为 MINIMAX:TYPE:taskId`)
+            throw new Error(`无效 MINIMAX externalId: "${externalId}"，应为 MINIMAX:TYPE:taskId 或 MINIMAX:TYPE:v2:taskId`)
         }
         return {
             provider: 'MINIMAX',
@@ -582,8 +582,59 @@ async function queryMinimaxTaskStatus(
     apiKey: string
 ): Promise<{ status: 'pending' | 'completed' | 'failed'; videoUrl?: string; imageUrl?: string; error?: string }> {
     const logPrefix = '[MiniMax Query]'
+    const isV2Task = taskId.startsWith('v2:')
+    const rawTaskId = isV2Task ? taskId.slice(3) : taskId
 
     try {
+        if (isV2Task) {
+            const response = await fetch(`https://api.minimaxi.com/v2/query/video_generation/${rawTaskId}`, {
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`
+                }
+            })
+
+            if (!response.ok) {
+                const errorText = await response.text()
+                _ulogError(`${logPrefix} v2 query failed:`, response.status, errorText)
+                return {
+                    status: 'failed',
+                    error: `查询失败: ${response.status}`
+                }
+            }
+
+            const data = await response.json()
+            const task = data.task || data
+            const status = String(task.status || '').toLowerCase()
+
+            if (status === 'success' || status === 'completed' || status === 'succeeded') {
+                const videoUrl = task.content?.url
+                if (!videoUrl) {
+                    _ulogError(`${logPrefix} v2 task_id=${rawTaskId} completed without content.url:`, data)
+                    return {
+                        status: 'failed',
+                        error: '任务完成但未返回视频'
+                    }
+                }
+                return {
+                    status: 'completed',
+                    videoUrl
+                }
+            }
+
+            if (status === 'failed' || status === 'error') {
+                const errMsg = task.error?.message || task.error || '生成失败'
+                _ulogError(`${logPrefix} v2 task_id=${rawTaskId} failed:`, errMsg)
+                return {
+                    status: 'failed',
+                    error: String(errMsg)
+                }
+            }
+
+            return {
+                status: 'pending'
+            }
+        }
+
         const response = await fetch(`https://api.minimaxi.com/v1/query/video_generation?task_id=${taskId}`, {
             headers: {
                 'Authorization': `Bearer ${apiKey}`

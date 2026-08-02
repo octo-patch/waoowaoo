@@ -31,22 +31,19 @@ export type VideoProvider = 'minimax' | 'fal' | 'ark' | 'vidu'
  */
 const RESOLUTION_ADAPTERS: Record<VideoProvider, (input: string) => string> = {
     /**
-     * MiniMax (海螺)
-     * 支持：768P, 1080P
-     * 
-     * 映射规则：
-     * - 720p/768p → 768P（标清）
-     * - 1080p及以上 → 1080P（高清，最高支持）
+     * MiniMax supports 768P, 1080P, and 2K.
      */
     minimax: (input: string): string => {
         const normalized = input.toLowerCase().replace(/[^0-9kp]/g, '')
 
-        // 720p 系列 → 768P
+        if (normalized.includes('2k')) {
+            return '2K'
+        }
+
         if (normalized.includes('720') || normalized.includes('768')) {
             return '768P'
         }
 
-        // 1080p 及以上全部映射到 1080P（MiniMax最高支持）
         return '1080P'
     },
 
@@ -142,7 +139,7 @@ export function adaptVideoResolution(
  */
 export function getSupportedResolutions(provider: string): string[] {
     const resolutionMap: Record<VideoProvider, string[]> = {
-        minimax: ['768P', '1080P'],
+        minimax: ['768P', '1080P', '2K'],
         fal: ['720p', '1080p', '1440p', '4K'],
         ark: ['720p', '1080p'],
         vidu: ['720p', '1080p', '2K']

@@ -135,14 +135,25 @@ describe('billing/cost', () => {
       resolution: '720p',
       duration: 6,
     })
+    const h3 = calcVideo('minimax-h3', '2k', 1, {
+      generationMode: 'normal',
+      resolution: '2k',
+      duration: 15,
+    })
 
     expect(hailuoNormal).toBeCloseTo(2.0, 8)
     expect(hailuoFirstLast).toBeCloseTo(4.0, 8)
     expect(t2v).toBeCloseTo(3.0, 8)
+    expect(h3).toBeCloseTo(12.0, 8)
     expect(() => calcVideo('minimax-hailuo-02', '512p', 1, {
       generationMode: 'firstlastframe',
       resolution: '512p',
       duration: 6,
+    })).toThrow('Unsupported video capability pricing')
+    expect(() => calcVideo('minimax-h3', '2k', 1, {
+      generationMode: 'normal',
+      resolution: '2k',
+      duration: 16,
     })).toThrow('Unsupported video capability pricing')
   })
 

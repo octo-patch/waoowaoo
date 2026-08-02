@@ -19,4 +19,12 @@ describe('api-config minimax preset', () => {
     expect(minimaxLlmModelIds).toContain('MiniMax-M2.1-highspeed')
     expect(minimaxLlmModelIds).toContain('MiniMax-M2')
   })
+
+  it('includes the current minimax video preset model', () => {
+    const minimaxVideoModelIds = PRESET_MODELS
+      .filter((model) => model.provider === 'minimax' && model.type === 'video')
+      .map((model) => model.modelId)
+
+    expect(minimaxVideoModelIds).toContain('minimax-h3')
+  })
 })
