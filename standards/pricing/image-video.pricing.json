@@ -515,6 +515,50 @@
   {
     "apiType": "video",
     "provider": "ark",
+    "modelId": "doubao-seedance-2-0-260128",
+    "pricing": {
+      "mode": "capability",
+      "tiers": [
+        {
+          "when": {
+            "containsVideoInput": false
+          },
+          "amount": 46
+        },
+        {
+          "when": {
+            "containsVideoInput": true
+          },
+          "amount": 28
+        }
+      ]
+    }
+  },
+  {
+    "apiType": "video",
+    "provider": "ark",
+    "modelId": "doubao-seedance-2-0-fast-260128",
+    "pricing": {
+      "mode": "capability",
+      "tiers": [
+        {
+          "when": {
+            "containsVideoInput": false
+          },
+          "amount": 37
+        },
+        {
+          "when": {
+            "containsVideoInput": true
+          },
+          "amount": 22
+        }
+      ]
+    }
+  },
+  {
+    "apiType": "video",
+    "provider": "ark",
     "modelId": "doubao-seedance-1-0-pro-fast-251015",
     "pricing": {
       "mode": "capability",
@@ -1280,6 +1324,100 @@
             "duration": 15
           },
           "amount": 3.36
+        }
+      ]
+    }
+  },
+  {
+    "apiType": "video",
+    "provider": "minimax",
+    "modelId": "minimax-h3",
+    "pricing": {
+      "mode": "capability",
+      "tiers": [
+        {
+          "when": {
+            "resolution": "2K",
+            "duration": 4
+          },
+          "amount": 3.2
+        },
+        {
+          "when": {
+            "resolution": "2K",
+            "duration": 5
+          },
+          "amount": 4
+        },
+        {
+          "when": {
+            "resolution": "2K",
+            "duration": 6
+          },
+          "amount": 4.8
+        },
+        {
+          "when": {
+            "resolution": "2K",
+            "duration": 7
+          },
+          "amount": 5.6
+        },
+        {
+          "when": {
+            "resolution": "2K",
+            "duration": 8
+          },
+          "amount": 6.4
+        },
+        {
+          "when": {
+            "resolution": "2K",
+            "duration": 9
+          },
+          "amount": 7.2
+        },
+        {
+          "when": {
+            "resolution": "2K",
+            "duration": 10
+          },
+          "amount": 8
+        },
+        {
+          "when": {
+            "resolution": "2K",
+            "duration": 11
+          },
+          "amount": 8.8
+        },
+        {
+          "when": {
+            "resolution": "2K",
+            "duration": 12
+          },
+          "amount": 9.6
+        },
+        {
+          "when": {
+            "resolution": "2K",
+            "duration": 13
+          },
+          "amount": 10.4
+        },
+        {
+          "when": {
+            "resolution": "2K",
+            "duration": 14
+          },
+          "amount": 11.2
+        },
+        {
+          "when": {
+            "resolution": "2K",
+            "duration": 15
+          },
+          "amount": 12
         }
       ]
     }

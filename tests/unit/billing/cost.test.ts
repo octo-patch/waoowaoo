@@ -5,6 +5,7 @@ import {
   calcLipSync,
   calcText,
   calcVideo,
+  calcVideoByTokens,
   calcVoice,
   calcVoiceDesign,
 } from '@/lib/billing/cost'
@@ -87,7 +88,44 @@ describe('billing/cost', () => {
     })).toThrow('Unsupported video capability pricing')
   })
 
+  it('estimates Seedance 2.0 video pricing from official token formula', () => {
+    const cost = calcVideo('doubao-seedance-2-0-260128', '720p', 1, {
+      resolution: '720p',
+      duration: 5,
+      aspectRatio: '16:9',
+      containsVideoInput: false,
+    })
+
+    expect(cost).toBeCloseTo(4.968, 8)
+  })
+
+  it('applies Seedance 2.0 video-input token floor for quoted pricing', () => {
+    const cost = calcVideo('doubao-seedance-2-0-fast-260128', '720p', 1, {
+      resolution: '720p',
+      duration: 5,
+      aspectRatio: '16:9',
+      containsVideoInput: true,
+      inputVideoSeconds: 2,
+    })
+
+    expect(cost).toBeCloseTo(4.2768, 8)
+  })
+
+  it('settles Seedance 2.0 videos from exact usage tokens', () => {
+    const cost = calcVideoByTokens('doubao-seedance-2-0-260128', 120_000, {
+      containsVideoInput: false,
+    })
+
+    expect(cost).toBeCloseTo(5.52, 8)
+  })
+
   it('supports minimax capability-aware video pricing', () => {
+    const h3 = calcVideo('minimax-h3', '2K', 1, {
+      generationMode: 'firstlastframe',
+      generateAudio: true,
+      resolution: '2K',
+      duration: 15,
+    })
     const hailuoNormal = calcVideo('minimax-hailuo-2.3', '768p', 1, {
       generationMode: 'normal',
       resolution: '768p',
@@ -104,9 +142,15 @@ describe('billing/cost', () => {
       duration: 6,
     })
 
+    expect(h3).toBeCloseTo(12.0, 8)
     expect(hailuoNormal).toBeCloseTo(2.0, 8)
     expect(hailuoFirstLast).toBeCloseTo(4.0, 8)
     expect(t2v).toBeCloseTo(3.0, 8)
+    expect(() => calcVideo('minimax-h3', '1080p', 1, {
+      generationMode: 'normal',
+      resolution: '1080p',
+      duration: 15,
+    })).toThrow('Unsupported video resolution pricing')
     expect(() => calcVideo('minimax-hailuo-02', '512p', 1, {
       generationMode: 'firstlastframe',
       resolution: '512p',
