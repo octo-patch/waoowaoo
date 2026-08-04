@@ -113,11 +113,8 @@ export const PRESET_MODELS: PresetModel[] = [
     { modelId: 'qwen3.5-plus', name: 'Qwen 3.5 Plus', type: 'llm', provider: 'bailian' },
     { modelId: 'qwen3.5-flash', name: 'Qwen 3.5 Flash', type: 'llm', provider: 'bailian' },
     // MiniMax 官方文本模型
-    { modelId: 'MiniMax-M2.5', name: 'MiniMax M2.5', type: 'llm', provider: 'minimax' },
-    { modelId: 'MiniMax-M2.5-highspeed', name: 'MiniMax M2.5 Highspeed', type: 'llm', provider: 'minimax' },
-    { modelId: 'MiniMax-M2.1', name: 'MiniMax M2.1', type: 'llm', provider: 'minimax' },
-    { modelId: 'MiniMax-M2.1-highspeed', name: 'MiniMax M2.1 Highspeed', type: 'llm', provider: 'minimax' },
-    { modelId: 'MiniMax-M2', name: 'MiniMax M2', type: 'llm', provider: 'minimax' },
+    { modelId: 'MiniMax-M3', name: 'MiniMax M3', type: 'llm', provider: 'minimax' },
+    { modelId: 'MiniMax-M2.7', name: 'MiniMax M2.7', type: 'llm', provider: 'minimax' },
 
     // 图像模型
     { modelId: 'banana', name: 'Banana Pro', type: 'image', provider: 'fal' },
@@ -175,6 +172,9 @@ export const PRESET_MODELS: PresetModel[] = [
     { modelId: 'minimax-hailuo-02', name: 'Hailuo 02', type: 'video', provider: 'minimax' },
     { modelId: 't2v-01', name: 'T2V-01', type: 'video', provider: 'minimax' },
     { modelId: 't2v-01-director', name: 'T2V-01 Director', type: 'video', provider: 'minimax' },
+    { modelId: 'i2v-01', name: 'I2V-01', type: 'video', provider: 'minimax' },
+    { modelId: 'i2v-01-live', name: 'I2V-01 Live', type: 'video', provider: 'minimax' },
+    { modelId: 'i2v-01-director', name: 'I2V-01 Director', type: 'video', provider: 'minimax' },
 
     // Vidu 视频模型
     { modelId: 'viduq3-pro', name: 'Vidu Q3 Pro', type: 'video', provider: 'vidu' },

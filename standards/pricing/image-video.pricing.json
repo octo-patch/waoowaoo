@@ -308,6 +308,50 @@
     }
   },
   {
+    "apiType": "text",
+    "provider": "minimax",
+    "modelId": "MiniMax-M3",
+    "pricing": {
+      "mode": "capability",
+      "tiers": [
+        {
+          "when": {
+            "tokenType": "input"
+          },
+          "amount": 0.6
+        },
+        {
+          "when": {
+            "tokenType": "output"
+          },
+          "amount": 2.4
+        }
+      ]
+    }
+  },
+  {
+    "apiType": "text",
+    "provider": "minimax",
+    "modelId": "MiniMax-M2.7",
+    "pricing": {
+      "mode": "capability",
+      "tiers": [
+        {
+          "when": {
+            "tokenType": "input"
+          },
+          "amount": 0.3
+        },
+        {
+          "when": {
+            "tokenType": "output"
+          },
+          "amount": 1.2
+        }
+      ]
+    }
+  },
+  {
     "apiType": "image",
     "provider": "fal",
     "modelId": "banana",

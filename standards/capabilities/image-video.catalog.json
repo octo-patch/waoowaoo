@@ -924,6 +924,66 @@
   },
   {
     "modelType": "video",
+    "provider": "minimax",
+    "modelId": "i2v-01",
+    "capabilities": {
+      "video": {
+        "generationModeOptions": [
+          "normal"
+        ],
+        "durationOptions": [
+          6
+        ],
+        "resolutionOptions": [
+          "720p"
+        ],
+        "firstlastframe": false,
+        "supportGenerateAudio": false
+      }
+    }
+  },
+  {
+    "modelType": "video",
+    "provider": "minimax",
+    "modelId": "i2v-01-live",
+    "capabilities": {
+      "video": {
+        "generationModeOptions": [
+          "normal"
+        ],
+        "durationOptions": [
+          6
+        ],
+        "resolutionOptions": [
+          "720p"
+        ],
+        "firstlastframe": false,
+        "supportGenerateAudio": false
+      }
+    }
+  },
+  {
+    "modelType": "video",
+    "provider": "minimax",
+    "modelId": "i2v-01-director",
+    "capabilities": {
+      "video": {
+        "generationModeOptions": [
+          "normal"
+        ],
+        "durationOptions": [
+          6
+        ],
+        "resolutionOptions": [
+          "720p"
+        ],
+        "firstlastframe": false,
+        "supportGenerateAudio": false
+      }
+    }
+  },
+  {
+    "modelType": "video",
     "provider": "vidu",
     "modelId": "viduq3-pro",
     "capabilities": {

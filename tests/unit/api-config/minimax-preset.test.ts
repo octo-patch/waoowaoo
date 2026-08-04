@@ -13,10 +13,22 @@ describe('api-config minimax preset', () => {
       .filter((model) => model.provider === 'minimax' && model.type === 'llm')
       .map((model) => model.modelId)
 
-    expect(minimaxLlmModelIds).toContain('MiniMax-M2.5')
-    expect(minimaxLlmModelIds).toContain('MiniMax-M2.5-highspeed')
-    expect(minimaxLlmModelIds).toContain('MiniMax-M2.1')
-    expect(minimaxLlmModelIds).toContain('MiniMax-M2.1-highspeed')
-    expect(minimaxLlmModelIds).toContain('MiniMax-M2')
+    expect(minimaxLlmModelIds).toContain('MiniMax-M3')
+    expect(minimaxLlmModelIds).toContain('MiniMax-M2.7')
+  })
+
+  it('includes all required minimax official video preset models', () => {
+    const minimaxVideoModelIds = PRESET_MODELS
+      .filter((model) => model.provider === 'minimax' && model.type === 'video')
+      .map((model) => model.modelId)
+
+    expect(minimaxVideoModelIds).toContain('minimax-hailuo-2.3')
+    expect(minimaxVideoModelIds).toContain('minimax-hailuo-2.3-fast')
+    expect(minimaxVideoModelIds).toContain('minimax-hailuo-02')
+    expect(minimaxVideoModelIds).toContain('t2v-01')
+    expect(minimaxVideoModelIds).toContain('t2v-01-director')
+    expect(minimaxVideoModelIds).toContain('i2v-01')
+    expect(minimaxVideoModelIds).toContain('i2v-01-live')
+    expect(minimaxVideoModelIds).toContain('i2v-01-director')
   })
 })

@@ -32,6 +32,7 @@ interface MinimaxVideoModelSpec {
     apiModel: string
     supportsImageInput: boolean
     supportsFirstLastFrame: boolean
+    requiresImageInput?: boolean
     normalRules: readonly MinimaxResolutionDurationRule[]
     firstLastFrameRules?: readonly MinimaxResolutionDurationRule[]
 }
@@ -81,6 +82,33 @@ const MINIMAX_VIDEO_MODEL_SPECS: Record<string, MinimaxVideoModelSpec> = {
         apiModel: 'T2V-01-Director',
         supportsImageInput: false,
         supportsFirstLastFrame: false,
+        normalRules: [
+            { resolution: '720P', durations: [6] },
+        ],
+    },
+    'i2v-01': {
+        apiModel: 'I2V-01',
+        supportsImageInput: true,
+        supportsFirstLastFrame: false,
+        requiresImageInput: true,
+        normalRules: [
+            { resolution: '720P', durations: [6] },
+        ],
+    },
+    'i2v-01-live': {
+        apiModel: 'I2V-01-live',
+        supportsImageInput: true,
+        supportsFirstLastFrame: false,
+        requiresImageInput: true,
+        normalRules: [
+            { resolution: '720P', durations: [6] },
+        ],
+    },
+    'i2v-01-director': {
+        apiModel: 'I2V-01-Director',
+        supportsImageInput: true,
+        supportsFirstLastFrame: false,
+        requiresImageInput: true,
         normalRules: [
             { resolution: '720P', durations: [6] },
         ],
@@ -189,6 +217,9 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
         const resolvedRules = pickRulesByMode(modelId, modelSpec, generationMode)
         const normalizedResolution = resolution ? normalizeResolution(resolution) : undefined
         const hasFirstFrameImage = isNonEmptyString(imageUrl)
+        if (modelSpec.requiresImageInput && !hasFirstFrameImage) {
+            throw new Error(`MINIMAX_VIDEO_OPTION_REQUIRED: firstFrameImage for ${modelId}`)
+        }
         validateResolutionAndDuration({
             modelId,
             rules: resolvedRules,

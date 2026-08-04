@@ -545,7 +545,7 @@ async function testOpenRouterProvider(apiKey: string): Promise<TestProviderResul
 
 async function testMiniMaxProvider(apiKey: string): Promise<TestProviderResult> {
   const steps: TestStep[] = []
-  const model = 'MiniMax-M2.5'
+  const model = 'MiniMax-M3'
 
   try {
     const client = new OpenAI({
