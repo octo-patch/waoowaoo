@@ -85,15 +85,12 @@ export function mergeProvidersForDisplay(
         const matchedPreset = presetProviders.find((presetProvider) => presetProvider.id === providerKey)
         if (matchedPreset) {
             const apiKey = savedProvider.apiKey || ''
-            const providerBaseUrl = providerKey === 'minimax'
-                ? matchedPreset.baseUrl
-                : (savedProvider.baseUrl || matchedPreset.baseUrl)
             merged.push({
                 ...matchedPreset,
                 apiKey,
                 hasApiKey: apiKey.length > 0,
                 hidden: savedProvider.hidden === true,
-                baseUrl: providerBaseUrl,
+                baseUrl: savedProvider.baseUrl || matchedPreset.baseUrl,
                 apiMode: savedProvider.apiMode,
                 gatewayRoute: savedProvider.gatewayRoute,
             })

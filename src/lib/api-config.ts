@@ -19,6 +19,7 @@ import type {
   OpenAICompatMediaTemplateSource,
 } from './openai-compat-media-template'
 import { validateOpenAICompatMediaTemplate } from './user-api/model-template/validator'
+import { normalizeMinimaxApiBaseUrl } from './providers/minimax/video-v2'
 
 export interface CustomModel {
   modelId: string
@@ -62,7 +63,7 @@ type LlmProtocolType = 'responses' | 'chat-completions'
 function normalizeProviderBaseUrl(providerId: string, rawBaseUrl?: string): string | undefined {
   const providerKey = getProviderKey(providerId)
   if (providerKey === 'minimax') {
-    return 'https://api.minimaxi.com/v1'
+    return normalizeMinimaxApiBaseUrl(rawBaseUrl)
   }
 
   const baseUrl = readTrimmedString(rawBaseUrl)

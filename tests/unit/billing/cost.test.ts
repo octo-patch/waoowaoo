@@ -120,6 +120,16 @@ describe('billing/cost', () => {
   })
 
   it('supports minimax capability-aware video pricing', () => {
+    const h3Short = calcVideo('minimax-h3', '2k', 1, {
+      generationMode: 'normal',
+      resolution: '2k',
+      duration: 4,
+    })
+    const h3Long = calcVideo('minimax-h3', '2k', 1, {
+      generationMode: 'firstlastframe',
+      resolution: '2k',
+      duration: 15,
+    })
     const hailuoNormal = calcVideo('minimax-hailuo-2.3', '768p', 1, {
       generationMode: 'normal',
       resolution: '768p',
@@ -136,6 +146,8 @@ describe('billing/cost', () => {
       duration: 6,
     })
 
+    expect(h3Short).toBeCloseTo(3.2, 8)
+    expect(h3Long).toBeCloseTo(12, 8)
     expect(hailuoNormal).toBeCloseTo(2.0, 8)
     expect(hailuoFirstLast).toBeCloseTo(4.0, 8)
     expect(t2v).toBeCloseTo(3.0, 8)

@@ -41,6 +41,11 @@ import type {
   OpenAICompatMediaTemplateSource,
 } from '@/lib/openai-compat-media-template'
 import { validateOpenAICompatMediaTemplate } from '@/lib/user-api/model-template/validator'
+import {
+  isMinimaxOfficialApiBaseUrl,
+  MINIMAX_DEFAULT_API_BASE_URL,
+  normalizeMinimaxApiBaseUrl,
+} from '@/lib/providers/minimax/video-v2'
 
 type ApiModeType = 'gemini-sdk' | 'openai-official'
 type GatewayRouteType = 'official' | 'openai-compat'
@@ -193,7 +198,6 @@ const OPTIONAL_PRICING_PROVIDER_KEYS = new Set([
 ])
 const OFFICIAL_ONLY_PROVIDER_KEYS = new Set(['bailian', 'siliconflow'])
 const RETIRED_PROVIDER_KEYS = new Set(['qwen'])
-const MINIMAX_OFFICIAL_BASE_URL = 'https://api.minimaxi.com/v1'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
@@ -210,15 +214,15 @@ function normalizeMinimaxProviderBaseUrl(input: {
   field: string
 }): string | undefined {
   if (getProviderKey(input.providerId) !== 'minimax') return input.baseUrl
-  if (!input.baseUrl) return MINIMAX_OFFICIAL_BASE_URL
-  if (input.baseUrl === MINIMAX_OFFICIAL_BASE_URL) return MINIMAX_OFFICIAL_BASE_URL
+  if (!input.baseUrl) return MINIMAX_DEFAULT_API_BASE_URL
+  if (isMinimaxOfficialApiBaseUrl(input.baseUrl)) return normalizeMinimaxApiBaseUrl(input.baseUrl)
   if (input.strict) {
     throw new ApiError('INVALID_PARAMS', {
       code: 'PROVIDER_BASEURL_INVALID',
       field: input.field,
     })
   }
-  return MINIMAX_OFFICIAL_BASE_URL
+  return MINIMAX_DEFAULT_API_BASE_URL
 }
 
 function formatPriceAmount(amount: number): string {

@@ -44,20 +44,20 @@ describe('useProviders provider order merge', () => {
     })
   })
 
-  it('uses preset official baseUrl for minimax even when saved payload contains a custom baseUrl', () => {
+  it('preserves the saved official MiniMax regional baseUrl', () => {
     const presetProviders: Provider[] = [
-      { id: 'minimax', name: 'MiniMax Hailuo', baseUrl: 'https://api.minimaxi.com/v1' },
+      { id: 'minimax', name: 'MiniMax', baseUrl: 'https://api.minimaxi.com/v1' },
     ]
     const savedProviders: Provider[] = [
-      { id: 'minimax', name: 'MiniMax Legacy', baseUrl: 'https://custom.minimax.proxy/v1', apiKey: 'mm-key' },
+      { id: 'minimax', name: 'MiniMax Legacy', baseUrl: 'https://api.minimax.io/v1', apiKey: 'mm-key' },
     ]
 
     const merged = mergeProvidersForDisplay(savedProviders, presetProviders)
     expect(merged).toHaveLength(1)
     expect(merged[0]).toMatchObject({
       id: 'minimax',
-      name: 'MiniMax Hailuo',
-      baseUrl: 'https://api.minimaxi.com/v1',
+      name: 'MiniMax',
+      baseUrl: 'https://api.minimax.io/v1',
       apiKey: 'mm-key',
       hasApiKey: true,
     })

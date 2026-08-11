@@ -21,6 +21,10 @@ import { queryGeminiBatchStatus, querySeedanceVideoStatus, queryGoogleVideoStatu
 import { getProviderConfig, getUserModels } from './api-config'
 import { buildRenderedTemplateRequest, buildTemplateVariables, normalizeResponseJson, readJsonPath } from './openai-compat-template-runtime'
 import { composeModelKey } from './model-config-contract'
+import {
+    normalizeMinimaxApiBaseUrl,
+    queryMinimaxVideoTaskV2,
+} from './providers/minimax/video-v2'
 
 const OPENAI_COMPAT_PROVIDER_PREFIX = 'openai-compatible:'
 const PROVIDER_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -562,8 +566,10 @@ async function pollMinimaxTask(
     taskId: string,
     userId: string
 ): Promise<PollResult> {
-    const { apiKey } = await getProviderConfig(userId, 'minimax')
-    const result = await queryMinimaxTaskStatus(taskId, apiKey)
+    const { apiKey, baseUrl } = await getProviderConfig(userId, 'minimax')
+    const result = taskId.startsWith('v2:')
+        ? await queryMinimaxV2TaskStatus(taskId.slice(3), apiKey, baseUrl)
+        : await queryMinimaxTaskStatus(taskId, apiKey, baseUrl)
 
     return {
         status: result.status,
@@ -574,17 +580,52 @@ async function pollMinimaxTask(
     }
 }
 
+function readMinimaxV2Error(error: unknown): string {
+    if (typeof error === 'string' && error.trim()) return error.trim()
+    if (!error || typeof error !== 'object' || Array.isArray(error)) return 'Video generation failed'
+    const candidate = error as { message?: unknown; code?: unknown }
+    if (typeof candidate.message === 'string' && candidate.message.trim()) return candidate.message.trim()
+    if (typeof candidate.code === 'string' && candidate.code.trim()) return candidate.code.trim()
+    return 'Video generation failed'
+}
+
+async function queryMinimaxV2TaskStatus(
+    taskId: string,
+    apiKey: string,
+    baseUrl?: string,
+): Promise<{ status: 'pending' | 'completed' | 'failed'; videoUrl?: string; imageUrl?: string; error?: string }> {
+    try {
+        const task = await queryMinimaxVideoTaskV2({ apiKey, baseUrl, taskId })
+        const status = typeof task.status === 'string' ? task.status.trim().toLowerCase() : ''
+
+        if (status === 'success' || status === 'succeeded' || status === 'completed') {
+            const videoUrl = typeof task.content?.url === 'string' ? task.content.url.trim() : ''
+            return videoUrl
+                ? { status: 'completed', videoUrl }
+                : { status: 'failed', error: 'Video task completed without a result URL' }
+        }
+        if (status === 'fail' || status === 'failed' || status === 'cancelled' || status === 'canceled') {
+            return { status: 'failed', error: readMinimaxV2Error(task.error) }
+        }
+        return { status: 'pending' }
+    } catch (error: unknown) {
+        return { status: 'failed', error: getErrorMessage(error) }
+    }
+}
+
 /**
  * 查询 MiniMax 任务状态
  */
 async function queryMinimaxTaskStatus(
     taskId: string,
-    apiKey: string
+    apiKey: string,
+    baseUrl?: string,
 ): Promise<{ status: 'pending' | 'completed' | 'failed'; videoUrl?: string; imageUrl?: string; error?: string }> {
     const logPrefix = '[MiniMax Query]'
 
     try {
-        const response = await fetch(`https://api.minimaxi.com/v1/query/video_generation?task_id=${taskId}`, {
+        const minimaxBaseUrl = normalizeMinimaxApiBaseUrl(baseUrl)
+        const response = await fetch(`${minimaxBaseUrl}/query/video_generation?task_id=${encodeURIComponent(taskId)}`, {
             headers: {
                 'Authorization': `Bearer ${apiKey}`
             }
@@ -626,7 +667,7 @@ async function queryMinimaxTaskStatus(
             // 🔥 使用 file_id 调用文件检索API获取真实下载URL
             _ulogInfo(`${logPrefix} task_id=${taskId} 完成，正在获取下载URL...`)
             try {
-                const fileResponse = await fetch(`https://api.minimaxi.com/v1/files/retrieve?file_id=${fileId}`, {
+                const fileResponse = await fetch(`${minimaxBaseUrl}/files/retrieve?file_id=${encodeURIComponent(fileId)}`, {
                     headers: {
                         'Authorization': `Bearer ${apiKey}`
                     }

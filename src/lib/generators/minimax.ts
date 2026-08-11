@@ -1,18 +1,20 @@
 import { logInfo as _ulogInfo, logError as _ulogError } from '@/lib/logging/core'
 /**
- * MiniMax (海螺) 视频生成器
- * 
- * 支持模型：
- * 视频：MiniMax-Hailuo-2.3, MiniMax-Hailuo-2.3-Fast, MiniMax-Hailuo-02, T2V-01, T2V-01-Director
+ * MiniMax video generator with the H3 v2 contract and existing v1 support.
  */
 
 import { BaseVideoGenerator, VideoGenerateParams, GenerateResult } from './base'
 import { getProviderConfig } from '@/lib/api-config'
 import { normalizeToBase64ForGeneration } from '@/lib/media/outbound-image'
+import {
+    createMinimaxVideoTaskV2,
+    normalizeMinimaxApiBaseUrl,
+    type MinimaxVideoV2Content,
+    type MinimaxVideoV2CreateInput,
+} from '@/lib/providers/minimax/video-v2'
 
-const MINIMAX_BASE_URL = 'https://api.minimaxi.com/v1'
 type MinimaxVideoGenerationMode = 'normal' | 'firstlastframe'
-type MinimaxResolution = '512P' | '720P' | '768P' | '1080P'
+type MinimaxResolution = '512P' | '720P' | '768P' | '1080P' | '2K'
 
 interface MinimaxVideoOptions {
     modelId?: string
@@ -21,6 +23,8 @@ interface MinimaxVideoOptions {
     generationMode?: MinimaxVideoGenerationMode
     generateAudio?: boolean
     lastFrameImageUrl?: string
+    callbackUrl?: string
+    aigcWatermark?: boolean
 }
 
 interface MinimaxResolutionDurationRule {
@@ -30,13 +34,28 @@ interface MinimaxResolutionDurationRule {
 
 interface MinimaxVideoModelSpec {
     apiModel: string
+    apiVersion?: 'v2'
     supportsImageInput: boolean
     supportsFirstLastFrame: boolean
+    supportsAudioOutput?: boolean
     normalRules: readonly MinimaxResolutionDurationRule[]
     firstLastFrameRules?: readonly MinimaxResolutionDurationRule[]
 }
 
 const MINIMAX_VIDEO_MODEL_SPECS: Record<string, MinimaxVideoModelSpec> = {
+    'minimax-h3': {
+        apiModel: 'MiniMax-H3',
+        apiVersion: 'v2',
+        supportsImageInput: true,
+        supportsFirstLastFrame: true,
+        supportsAudioOutput: true,
+        normalRules: [
+            { resolution: '2K', durations: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+        ],
+        firstLastFrameRules: [
+            { resolution: '2K', durations: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] },
+        ],
+    },
     'minimax-hailuo-2.3': {
         apiModel: 'MiniMax-Hailuo-2.3',
         supportsImageInput: true,
@@ -107,6 +126,7 @@ function normalizeGenerationMode(raw: unknown): MinimaxVideoGenerationMode {
 
 function normalizeResolution(raw: string): MinimaxResolution {
     const normalized = raw.trim().toLowerCase()
+    if (normalized.includes('2k')) return '2K'
     if (normalized.includes('512')) return '512P'
     if (normalized.includes('768')) return '768P'
     if (normalized.includes('720')) return '720P'
@@ -164,7 +184,7 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
     protected async doGenerate(params: VideoGenerateParams): Promise<GenerateResult> {
         const { userId, imageUrl, prompt = '', options = {} } = params
 
-        const { apiKey } = await getProviderConfig(userId, 'minimax')
+        const { apiKey, baseUrl } = await getProviderConfig(userId, 'minimax')
         const {
             modelId,
             duration,
@@ -172,6 +192,8 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
             generationMode: rawGenerationMode,
             generateAudio,
             lastFrameImageUrl,
+            callbackUrl,
+            aigcWatermark,
         } = options as MinimaxVideoOptions
         if (!modelId) {
             throw new Error('MINIMAX_VIDEO_OPTION_REQUIRED: modelId')
@@ -196,11 +218,32 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
             duration,
         })
 
-        if (generateAudio === true) {
+        if (modelSpec.apiVersion === 'v2') {
+            if (!isNonEmptyString(prompt)) {
+                throw new Error('MINIMAX_VIDEO_OPTION_REQUIRED: prompt')
+            }
+            if (prompt.length > 7000) {
+                throw new Error('MINIMAX_VIDEO_OPTION_VALUE_UNSUPPORTED: prompt exceeds 7000 characters')
+            }
+            if (normalizedResolution !== '2K') {
+                throw new Error('MINIMAX_VIDEO_OPTION_REQUIRED: resolution=2K')
+            }
+            if (typeof duration !== 'number' || !Number.isInteger(duration)) {
+                throw new Error('MINIMAX_VIDEO_OPTION_REQUIRED: integer duration')
+            }
+        }
+
+        if (generateAudio === true && !modelSpec.supportsAudioOutput) {
             throw new Error(`MINIMAX_VIDEO_OPTION_UNSUPPORTED: generateAudio for ${modelId}`)
         }
         if (generateAudio !== undefined && typeof generateAudio !== 'boolean') {
             throw new Error(`MINIMAX_VIDEO_OPTION_VALUE_UNSUPPORTED: generateAudio=${String(generateAudio)}`)
+        }
+        if (callbackUrl !== undefined && !isNonEmptyString(callbackUrl)) {
+            throw new Error('MINIMAX_VIDEO_OPTION_VALUE_UNSUPPORTED: callbackUrl')
+        }
+        if (aigcWatermark !== undefined && typeof aigcWatermark !== 'boolean') {
+            throw new Error(`MINIMAX_VIDEO_OPTION_VALUE_UNSUPPORTED: aigcWatermark=${String(aigcWatermark)}`)
         }
         if (generationMode === 'firstlastframe' && !isNonEmptyString(lastFrameImageUrl)) {
             throw new Error('MINIMAX_VIDEO_OPTION_REQUIRED: lastFrameImageUrl')
@@ -220,8 +263,7 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
             throw new Error('MINIMAX_VIDEO_OPTION_REQUIRED: firstFrameImage for resolution=512P')
         }
 
-        // aspectRatio 由 worker 层统一注入（来自项目 videoRatio），
-        // MiniMax 不使用此参数（通过 resolution 控制输出规格），在白名单内静默忽略。
+        // The worker injects aspectRatio for every video provider. V2 forwards it; V1 ignores it.
         const allowedOptionKeys = new Set([
             'provider',
             'modelId',
@@ -231,7 +273,9 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
             'generationMode',
             'generateAudio',
             'lastFrameImageUrl',
-            'aspectRatio',  // 接受但不传给 API，避免 worker 层统一注入时报错
+            'callbackUrl',
+            'aigcWatermark',
+            'aspectRatio',
         ])
         for (const [key, value] of Object.entries(options)) {
             if (value === undefined) continue
@@ -241,6 +285,51 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
         }
 
         const logPrefix = `[MiniMax Video ${modelId}]`
+
+        if (modelSpec.apiVersion === 'v2') {
+            const content: MinimaxVideoV2Content[] = [
+                { type: 'text', text: prompt.trim() },
+            ]
+            if (hasFirstFrameImage) {
+                const firstFrameDataUrl = imageUrl.startsWith('data:')
+                    ? imageUrl
+                    : await normalizeToBase64ForGeneration(imageUrl)
+                content.push({ type: 'image_url', url: firstFrameDataUrl, role: 'first_frame' })
+            }
+            if (generationMode === 'firstlastframe' && isNonEmptyString(lastFrameImageUrl)) {
+                const lastFrameDataUrl = lastFrameImageUrl.startsWith('data:')
+                    ? lastFrameImageUrl
+                    : await normalizeToBase64ForGeneration(lastFrameImageUrl)
+                content.push({ type: 'image_url', url: lastFrameDataUrl, role: 'last_frame' })
+            }
+
+            const ratio = isNonEmptyString(options.aspectRatio)
+                ? options.aspectRatio as MinimaxVideoV2CreateInput['ratio']
+                : undefined
+            const allowedRatios = new Set<NonNullable<MinimaxVideoV2CreateInput['ratio']>>([
+                'adaptive', '21:9', '16:9', '4:3', '1:1', '3:4', '9:16',
+            ])
+            if (ratio && !allowedRatios.has(ratio)) {
+                throw new Error(`MINIMAX_VIDEO_OPTION_VALUE_UNSUPPORTED: aspectRatio=${ratio}`)
+            }
+
+            const taskId = await createMinimaxVideoTaskV2({
+                apiKey,
+                baseUrl,
+                content,
+                resolution: '2K',
+                duration: duration as number,
+                ratio,
+                callbackUrl,
+                aigcWatermark,
+            })
+            return {
+                success: true,
+                async: true,
+                requestId: taskId,
+                externalId: `MINIMAX:VIDEO:v2:${taskId}`,
+            }
+        }
 
         const requestBody: Record<string, unknown> = {
             model: modelSpec.apiModel,
@@ -273,7 +362,7 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
         )
 
         try {
-            const response = await fetch(`${MINIMAX_BASE_URL}/video_generation`, {
+            const response = await fetch(`${normalizeMinimaxApiBaseUrl(baseUrl)}/video_generation`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${apiKey}`,

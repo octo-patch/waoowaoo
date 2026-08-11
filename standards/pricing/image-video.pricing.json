@@ -1331,6 +1331,100 @@
   {
     "apiType": "video",
     "provider": "minimax",
+    "modelId": "minimax-h3",
+    "pricing": {
+      "mode": "capability",
+      "tiers": [
+        {
+          "when": {
+            "resolution": "2k",
+            "duration": 4
+          },
+          "amount": 3.2
+        },
+        {
+          "when": {
+            "resolution": "2k",
+            "duration": 5
+          },
+          "amount": 4
+        },
+        {
+          "when": {
+            "resolution": "2k",
+            "duration": 6
+          },
+          "amount": 4.8
+        },
+        {
+          "when": {
+            "resolution": "2k",
+            "duration": 7
+          },
+          "amount": 5.6
+        },
+        {
+          "when": {
+            "resolution": "2k",
+            "duration": 8
+          },
+          "amount": 6.4
+        },
+        {
+          "when": {
+            "resolution": "2k",
+            "duration": 9
+          },
+          "amount": 7.2
+        },
+        {
+          "when": {
+            "resolution": "2k",
+            "duration": 10
+          },
+          "amount": 8
+        },
+        {
+          "when": {
+            "resolution": "2k",
+            "duration": 11
+          },
+          "amount": 8.8
+        },
+        {
+          "when": {
+            "resolution": "2k",
+            "duration": 12
+          },
+          "amount": 9.6
+        },
+        {
+          "when": {
+            "resolution": "2k",
+            "duration": 13
+          },
+          "amount": 10.4
+        },
+        {
+          "when": {
+            "resolution": "2k",
+            "duration": 14
+          },
+          "amount": 11.2
+        },
+        {
+          "when": {
+            "resolution": "2k",
+            "duration": 15
+          },
+          "amount": 12
+        }
+      ]
+    }
+  },
+  {
+    "apiType": "video",
+    "provider": "minimax",
     "modelId": "minimax-hailuo-2.3",
     "pricing": {
       "mode": "capability",

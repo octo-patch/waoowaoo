@@ -227,7 +227,7 @@ describe('api specific - user api-config PUT provider uniqueness', () => {
       method: 'PUT',
       body: {
         providers: [
-          { id: 'minimax', name: 'MiniMax Hailuo', apiKey: 'mm-key' },
+          { id: 'minimax', name: 'MiniMax', apiKey: 'mm-key' },
         ],
       },
     })
@@ -253,7 +253,7 @@ describe('api specific - user api-config PUT provider uniqueness', () => {
       method: 'PUT',
       body: {
         providers: [
-          { id: 'minimax', name: 'MiniMax Hailuo', baseUrl: 'https://custom.minimax.proxy/v1', apiKey: 'mm-key' },
+          { id: 'minimax', name: 'MiniMax', baseUrl: 'https://custom.minimax.proxy/v1', apiKey: 'mm-key' },
         ],
       },
     })
