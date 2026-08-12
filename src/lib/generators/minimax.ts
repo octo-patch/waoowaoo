@@ -21,6 +21,7 @@ import {
 
 type MinimaxVideoGenerationMode = 'normal' | 'firstlastframe'
 type MinimaxResolution = '512P' | '720P' | '768P' | '1080P' | '2K'
+const MINIMAX_VIDEO_V2_MAX_PROMPT_LENGTH = 7_000
 
 interface MinimaxVideoOptions {
     modelId?: string
@@ -270,6 +271,11 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
         if (modelSpec.apiVersion === 'v2') {
             if (!isNonEmptyString(prompt)) {
                 throw new Error('MINIMAX_VIDEO_OPTION_REQUIRED: prompt')
+            }
+            if (prompt.length > MINIMAX_VIDEO_V2_MAX_PROMPT_LENGTH) {
+                throw new Error(
+                    `MINIMAX_VIDEO_OPTION_VALUE_UNSUPPORTED: prompt length > ${MINIMAX_VIDEO_V2_MAX_PROMPT_LENGTH}`,
+                )
             }
             if (normalizedResolution !== MINIMAX_VIDEO_V2_RESOLUTION) {
                 throw new Error(`MINIMAX_VIDEO_OPTION_REQUIRED: resolution=${MINIMAX_VIDEO_V2_RESOLUTION}`)

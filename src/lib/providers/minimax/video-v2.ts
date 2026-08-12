@@ -57,7 +57,7 @@ export interface MinimaxVideoV2Task {
     total_seconds?: number
     input_seconds?: number
     output_seconds?: number
-    input_image_count?: number
+    image_count?: number
   }
   ratio?: string
   task_type?: string

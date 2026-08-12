@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const createTaskMock = vi.hoisted(() => vi.fn(async () => ({ task_id: 'h3-task' })))
+const createTaskMock = vi.hoisted(() => vi.fn(
+  async (input: { request: unknown }) => {
+    void input
+    return { task_id: 'h3-task' }
+  },
+))
 const normalizeImageMock = vi.hoisted(() => vi.fn(async (url: string) => `data:image/png;base64,${url}`))
 
 vi.mock('@/lib/logging/core', () => ({
@@ -97,5 +102,25 @@ describe('MinimaxVideoGenerator H3 contract', () => {
       ratio: 'adaptive',
     })
     expect(normalizeImageMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects prompts longer than the v2 contract allows', async () => {
+    const result = await new MinimaxVideoGenerator().generate({
+      userId: 'user-1',
+      imageUrl: '',
+      prompt: 'x'.repeat(7_001),
+      options: {
+        modelId: 'minimax-h3',
+        resolution: '2K',
+        duration: 4,
+        aspectRatio: '16:9',
+      },
+    })
+
+    expect(result).toMatchObject({
+      success: false,
+      error: 'MINIMAX_VIDEO_OPTION_VALUE_UNSUPPORTED: prompt length > 7000',
+    })
+    expect(createTaskMock).not.toHaveBeenCalled()
   })
 })
