@@ -170,6 +170,7 @@ export const PRESET_MODELS: PresetModel[] = [
     { modelId: 'videoretalk', name: 'VideoRetalk Lip Sync', type: 'lipsync', provider: 'bailian' },
 
     // MiniMax 视频模型
+    { modelId: 'minimax-h3', name: 'MiniMax H3', type: 'video', provider: 'minimax' },
     { modelId: 'minimax-hailuo-2.3', name: 'Hailuo 2.3', type: 'video', provider: 'minimax' },
     { modelId: 'minimax-hailuo-2.3-fast', name: 'Hailuo 2.3 Fast', type: 'video', provider: 'minimax' },
     { modelId: 'minimax-hailuo-02', name: 'Hailuo 02', type: 'video', provider: 'minimax' },

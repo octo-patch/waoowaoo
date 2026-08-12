@@ -1,18 +1,26 @@
 import { logInfo as _ulogInfo, logError as _ulogError } from '@/lib/logging/core'
 /**
- * MiniMax (海螺) 视频生成器
- * 
- * 支持模型：
- * 视频：MiniMax-Hailuo-2.3, MiniMax-Hailuo-2.3-Fast, MiniMax-Hailuo-02, T2V-01, T2V-01-Director
+ * MiniMax video generator.
+ * Supports MiniMax-H3 v2 and the existing v1 video models.
  */
 
 import { BaseVideoGenerator, VideoGenerateParams, GenerateResult } from './base'
 import { getProviderConfig } from '@/lib/api-config'
 import { normalizeToBase64ForGeneration } from '@/lib/media/outbound-image'
+import {
+    createMinimaxVideoV2Task,
+    MINIMAX_VIDEO_V2_DURATION_SECONDS,
+    MINIMAX_VIDEO_V2_MODEL,
+    MINIMAX_VIDEO_V2_RATIOS,
+    MINIMAX_VIDEO_V2_RESOLUTION,
+    resolveMinimaxVideoApiRoot,
+    type MinimaxVideoV2ContentItem,
+    type MinimaxVideoV2Duration,
+    type MinimaxVideoV2Ratio,
+} from '@/lib/providers/minimax/video-v2'
 
-const MINIMAX_BASE_URL = 'https://api.minimaxi.com/v1'
 type MinimaxVideoGenerationMode = 'normal' | 'firstlastframe'
-type MinimaxResolution = '512P' | '720P' | '768P' | '1080P'
+type MinimaxResolution = '512P' | '720P' | '768P' | '1080P' | '2K'
 
 interface MinimaxVideoOptions {
     modelId?: string
@@ -21,6 +29,7 @@ interface MinimaxVideoOptions {
     generationMode?: MinimaxVideoGenerationMode
     generateAudio?: boolean
     lastFrameImageUrl?: string
+    aspectRatio?: string
 }
 
 interface MinimaxResolutionDurationRule {
@@ -30,6 +39,7 @@ interface MinimaxResolutionDurationRule {
 
 interface MinimaxVideoModelSpec {
     apiModel: string
+    apiVersion: 'v1' | 'v2'
     supportsImageInput: boolean
     supportsFirstLastFrame: boolean
     normalRules: readonly MinimaxResolutionDurationRule[]
@@ -37,8 +47,21 @@ interface MinimaxVideoModelSpec {
 }
 
 const MINIMAX_VIDEO_MODEL_SPECS: Record<string, MinimaxVideoModelSpec> = {
+    'minimax-h3': {
+        apiModel: MINIMAX_VIDEO_V2_MODEL,
+        apiVersion: 'v2',
+        supportsImageInput: true,
+        supportsFirstLastFrame: true,
+        normalRules: [
+            { resolution: MINIMAX_VIDEO_V2_RESOLUTION, durations: MINIMAX_VIDEO_V2_DURATION_SECONDS },
+        ],
+        firstLastFrameRules: [
+            { resolution: MINIMAX_VIDEO_V2_RESOLUTION, durations: MINIMAX_VIDEO_V2_DURATION_SECONDS },
+        ],
+    },
     'minimax-hailuo-2.3': {
         apiModel: 'MiniMax-Hailuo-2.3',
+        apiVersion: 'v1',
         supportsImageInput: true,
         supportsFirstLastFrame: false,
         normalRules: [
@@ -48,6 +71,7 @@ const MINIMAX_VIDEO_MODEL_SPECS: Record<string, MinimaxVideoModelSpec> = {
     },
     'minimax-hailuo-2.3-fast': {
         apiModel: 'MiniMax-Hailuo-2.3-Fast',
+        apiVersion: 'v1',
         supportsImageInput: true,
         supportsFirstLastFrame: false,
         normalRules: [
@@ -57,6 +81,7 @@ const MINIMAX_VIDEO_MODEL_SPECS: Record<string, MinimaxVideoModelSpec> = {
     },
     'minimax-hailuo-02': {
         apiModel: 'MiniMax-Hailuo-02',
+        apiVersion: 'v1',
         supportsImageInput: true,
         supportsFirstLastFrame: true,
         normalRules: [
@@ -71,6 +96,7 @@ const MINIMAX_VIDEO_MODEL_SPECS: Record<string, MinimaxVideoModelSpec> = {
     },
     't2v-01': {
         apiModel: 'T2V-01',
+        apiVersion: 'v1',
         supportsImageInput: false,
         supportsFirstLastFrame: false,
         normalRules: [
@@ -79,6 +105,7 @@ const MINIMAX_VIDEO_MODEL_SPECS: Record<string, MinimaxVideoModelSpec> = {
     },
     't2v-01-director': {
         apiModel: 'T2V-01-Director',
+        apiVersion: 'v1',
         supportsImageInput: false,
         supportsFirstLastFrame: false,
         normalRules: [
@@ -107,6 +134,7 @@ function normalizeGenerationMode(raw: unknown): MinimaxVideoGenerationMode {
 
 function normalizeResolution(raw: string): MinimaxResolution {
     const normalized = raw.trim().toLowerCase()
+    if (normalized === '2k') return '2K'
     if (normalized.includes('512')) return '512P'
     if (normalized.includes('768')) return '768P'
     if (normalized.includes('720')) return '720P'
@@ -164,7 +192,7 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
     protected async doGenerate(params: VideoGenerateParams): Promise<GenerateResult> {
         const { userId, imageUrl, prompt = '', options = {} } = params
 
-        const { apiKey } = await getProviderConfig(userId, 'minimax')
+        const { apiKey, baseUrl } = await getProviderConfig(userId, 'minimax')
         const {
             modelId,
             duration,
@@ -172,6 +200,7 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
             generationMode: rawGenerationMode,
             generateAudio,
             lastFrameImageUrl,
+            aspectRatio,
         } = options as MinimaxVideoOptions
         if (!modelId) {
             throw new Error('MINIMAX_VIDEO_OPTION_REQUIRED: modelId')
@@ -196,7 +225,7 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
             duration,
         })
 
-        if (generateAudio === true) {
+        if (generateAudio === true && modelSpec.apiVersion !== 'v2') {
             throw new Error(`MINIMAX_VIDEO_OPTION_UNSUPPORTED: generateAudio for ${modelId}`)
         }
         if (generateAudio !== undefined && typeof generateAudio !== 'boolean') {
@@ -220,8 +249,6 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
             throw new Error('MINIMAX_VIDEO_OPTION_REQUIRED: firstFrameImage for resolution=512P')
         }
 
-        // aspectRatio 由 worker 层统一注入（来自项目 videoRatio），
-        // MiniMax 不使用此参数（通过 resolution 控制输出规格），在白名单内静默忽略。
         const allowedOptionKeys = new Set([
             'provider',
             'modelId',
@@ -231,12 +258,74 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
             'generationMode',
             'generateAudio',
             'lastFrameImageUrl',
-            'aspectRatio',  // 接受但不传给 API，避免 worker 层统一注入时报错
+            'aspectRatio',
         ])
         for (const [key, value] of Object.entries(options)) {
             if (value === undefined) continue
             if (!allowedOptionKeys.has(key)) {
                 throw new Error(`MINIMAX_VIDEO_OPTION_UNSUPPORTED: ${key}`)
+            }
+        }
+
+        if (modelSpec.apiVersion === 'v2') {
+            if (!isNonEmptyString(prompt)) {
+                throw new Error('MINIMAX_VIDEO_OPTION_REQUIRED: prompt')
+            }
+            if (normalizedResolution !== MINIMAX_VIDEO_V2_RESOLUTION) {
+                throw new Error(`MINIMAX_VIDEO_OPTION_REQUIRED: resolution=${MINIMAX_VIDEO_V2_RESOLUTION}`)
+            }
+            if (
+                typeof duration !== 'number'
+                || !MINIMAX_VIDEO_V2_DURATION_SECONDS.includes(duration as MinimaxVideoV2Duration)
+            ) {
+                throw new Error('MINIMAX_VIDEO_OPTION_REQUIRED: duration=4-15')
+            }
+            const normalizedRatio = aspectRatio?.trim() || ''
+            if (normalizedRatio && !MINIMAX_VIDEO_V2_RATIOS.includes(normalizedRatio as MinimaxVideoV2Ratio)) {
+                throw new Error(`MINIMAX_VIDEO_OPTION_VALUE_UNSUPPORTED: aspectRatio=${normalizedRatio}`)
+            }
+            if (!hasFirstFrameImage && (!normalizedRatio || normalizedRatio === 'adaptive')) {
+                throw new Error('MINIMAX_VIDEO_OPTION_REQUIRED: aspectRatio')
+            }
+
+            const content: MinimaxVideoV2ContentItem[] = [{ type: 'text', text: prompt }]
+            if (hasFirstFrameImage) {
+                const firstFrameUrl = imageUrl.startsWith('data:')
+                    ? imageUrl
+                    : await normalizeToBase64ForGeneration(imageUrl)
+                content.push({
+                    type: 'image_url',
+                    image_url: { url: firstFrameUrl },
+                    role: 'first_frame',
+                })
+            }
+            if (generationMode === 'firstlastframe' && isNonEmptyString(lastFrameImageUrl)) {
+                const lastFrameUrl = lastFrameImageUrl.startsWith('data:')
+                    ? lastFrameImageUrl
+                    : await normalizeToBase64ForGeneration(lastFrameImageUrl)
+                content.push({
+                    type: 'image_url',
+                    image_url: { url: lastFrameUrl },
+                    role: 'last_frame',
+                })
+            }
+
+            const data = await createMinimaxVideoV2Task({
+                apiKey,
+                baseUrl,
+                request: {
+                    model: MINIMAX_VIDEO_V2_MODEL,
+                    content,
+                    resolution: MINIMAX_VIDEO_V2_RESOLUTION,
+                    duration: duration as MinimaxVideoV2Duration,
+                    ratio: hasFirstFrameImage ? 'adaptive' : normalizedRatio as MinimaxVideoV2Ratio,
+                },
+            })
+            return {
+                success: true,
+                async: true,
+                requestId: data.task_id,
+                externalId: `MINIMAX:VIDEO:V2:${data.task_id}`,
             }
         }
 
@@ -273,7 +362,7 @@ export class MinimaxVideoGenerator extends BaseVideoGenerator {
         )
 
         try {
-            const response = await fetch(`${MINIMAX_BASE_URL}/video_generation`, {
+            const response = await fetch(`${resolveMinimaxVideoApiRoot(baseUrl)}/v1/video_generation`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${apiKey}`,

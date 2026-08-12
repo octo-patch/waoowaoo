@@ -62,7 +62,7 @@ type LlmProtocolType = 'responses' | 'chat-completions'
 function normalizeProviderBaseUrl(providerId: string, rawBaseUrl?: string): string | undefined {
   const providerKey = getProviderKey(providerId)
   if (providerKey === 'minimax') {
-    return 'https://api.minimaxi.com/v1'
+    return readTrimmedString(rawBaseUrl) || 'https://api.minimaxi.com/v1'
   }
 
   const baseUrl = readTrimmedString(rawBaseUrl)

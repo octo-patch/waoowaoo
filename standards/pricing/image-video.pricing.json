@@ -1331,6 +1331,22 @@
   {
     "apiType": "video",
     "provider": "minimax",
+    "modelId": "minimax-h3",
+    "pricing": {
+      "mode": "capability",
+      "tiers": [
+        {
+          "when": {
+            "resolution": "2k"
+          },
+          "amount": 4
+        }
+      ]
+    }
+  },
+  {
+    "apiType": "video",
+    "provider": "minimax",
     "modelId": "minimax-hailuo-2.3",
     "pricing": {
       "mode": "capability",

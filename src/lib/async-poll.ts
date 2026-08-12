@@ -21,6 +21,7 @@ import { queryGeminiBatchStatus, querySeedanceVideoStatus, queryGoogleVideoStatu
 import { getProviderConfig, getUserModels } from './api-config'
 import { buildRenderedTemplateRequest, buildTemplateVariables, normalizeResponseJson, readJsonPath } from './openai-compat-template-runtime'
 import { composeModelKey } from './model-config-contract'
+import { queryMinimaxVideoV2Task, resolveMinimaxVideoApiRoot } from './providers/minimax/video-v2'
 
 const OPENAI_COMPAT_PROVIDER_PREFIX = 'openai-compatible:'
 const PROVIDER_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -51,6 +52,7 @@ export function parseExternalId(externalId: string): {
     provider: 'FAL' | 'ARK' | 'GEMINI' | 'GOOGLE' | 'MINIMAX' | 'VIDU' | 'OPENAI' | 'OCOMPAT' | 'BAILIAN' | 'SILICONFLOW' | 'UNKNOWN'
     type: 'VIDEO' | 'IMAGE' | 'BATCH' | 'UNKNOWN'
     endpoint?: string
+    apiVersion?: 'v1' | 'v2'
     requestId: string
     providerToken?: string
     modelKeyToken?: string
@@ -123,13 +125,15 @@ export function parseExternalId(externalId: string): {
     if (externalId.startsWith('MINIMAX:')) {
         const parts = externalId.split(':')
         const type = parts[1]
-        const requestId = parts.slice(2).join(':')
+        const apiVersion = parts[2] === 'V2' ? 'v2' : 'v1'
+        const requestId = parts.slice(apiVersion === 'v2' ? 3 : 2).join(':')
         if ((type !== 'VIDEO' && type !== 'IMAGE') || !requestId) {
             throw new Error(`无效 MINIMAX externalId: "${externalId}"，应为 MINIMAX:TYPE:taskId`)
         }
         return {
             provider: 'MINIMAX',
             type: type as 'VIDEO' | 'IMAGE',
+            apiVersion,
             requestId,
         }
     }
@@ -241,7 +245,7 @@ export async function pollAsyncTask(
         case 'GOOGLE':
             return await pollGoogleVideoTask(parsed.requestId, userId)
         case 'MINIMAX':
-            return await pollMinimaxTask(parsed.requestId, userId)
+            return await pollMinimaxTask(parsed.requestId, userId, parsed.apiVersion)
         case 'VIDU':
             return await pollViduTask(parsed.requestId, userId)
         case 'OPENAI':
@@ -560,10 +564,39 @@ async function pollGoogleVideoTask(
  */
 async function pollMinimaxTask(
     taskId: string,
-    userId: string
+    userId: string,
+    apiVersion: 'v1' | 'v2' = 'v1',
 ): Promise<PollResult> {
-    const { apiKey } = await getProviderConfig(userId, 'minimax')
-    const result = await queryMinimaxTaskStatus(taskId, apiKey)
+    const { apiKey, baseUrl } = await getProviderConfig(userId, 'minimax')
+    if (apiVersion === 'v2') {
+        try {
+            const { task } = await queryMinimaxVideoV2Task({ apiKey, baseUrl, taskId })
+            if (task.status === 'succeeded') {
+                if (!task.content?.url) {
+                    return { status: 'failed', error: 'MiniMax v2 task completed without a video URL' }
+                }
+                return {
+                    status: 'completed',
+                    videoUrl: task.content.url,
+                    resultUrl: task.content.url,
+                }
+            }
+            if (task.status === 'failed' || task.status === 'cancelled') {
+                return {
+                    status: 'failed',
+                    error: task.error?.message || `MiniMax v2 task ${task.status}`,
+                }
+            }
+            return { status: 'pending' }
+        } catch (error: unknown) {
+            return {
+                status: 'failed',
+                error: getErrorMessage(error),
+            }
+        }
+    }
+
+    const result = await queryMinimaxTaskStatus(taskId, apiKey, baseUrl)
 
     return {
         status: result.status,
@@ -579,12 +612,14 @@ async function pollMinimaxTask(
  */
 async function queryMinimaxTaskStatus(
     taskId: string,
-    apiKey: string
+    apiKey: string,
+    baseUrl?: string,
 ): Promise<{ status: 'pending' | 'completed' | 'failed'; videoUrl?: string; imageUrl?: string; error?: string }> {
     const logPrefix = '[MiniMax Query]'
 
     try {
-        const response = await fetch(`https://api.minimaxi.com/v1/query/video_generation?task_id=${taskId}`, {
+        const apiRoot = resolveMinimaxVideoApiRoot(baseUrl)
+        const response = await fetch(`${apiRoot}/v1/query/video_generation?task_id=${encodeURIComponent(taskId)}`, {
             headers: {
                 'Authorization': `Bearer ${apiKey}`
             }
@@ -626,7 +661,7 @@ async function queryMinimaxTaskStatus(
             // 🔥 使用 file_id 调用文件检索API获取真实下载URL
             _ulogInfo(`${logPrefix} task_id=${taskId} 完成，正在获取下载URL...`)
             try {
-                const fileResponse = await fetch(`https://api.minimaxi.com/v1/files/retrieve?file_id=${fileId}`, {
+                const fileResponse = await fetch(`${apiRoot}/v1/files/retrieve?file_id=${encodeURIComponent(fileId)}`, {
                     headers: {
                         'Authorization': `Bearer ${apiKey}`
                     }
