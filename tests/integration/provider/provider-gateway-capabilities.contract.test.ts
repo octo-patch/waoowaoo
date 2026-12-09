@@ -28,6 +28,7 @@ import {
   OPENROUTER_GPT_5_6_SOL_MODEL_ID,
   OPENROUTER_GPT_5_6_TERRA_MODEL_ID,
   OPENROUTER_LLM_MODEL_DEFINITIONS,
+  OPENROUTER_MINIMAX_M4_MODEL_ID,
 } from '@/lib/ai-providers/openrouter/models'
 import {
   FAL_GPT_IMAGE_2_MODEL_ID,
@@ -144,6 +145,25 @@ describe('provider contract - gateway dispatch (connection tests, session, capab
       expect(apiConfig.has(model.modelId)).toBe(model.showInApiConfig)
       expect(platform.has(model.modelId)).toBe(model.showInPlatform)
     }
+  })
+
+  it('exposes M4 in both OpenRouter selectors with its mandatory reasoning efforts', () => {
+    const modelId = 'minimax/minimax-m4'
+    expect(listApiConfigCatalogModels()).toContainEqual(expect.objectContaining({ provider: 'openrouter', modelId }))
+    expect(listPlatformCatalogModels()).toContainEqual(expect.objectContaining({ provider: 'openrouter', modelId }))
+    expect(listBuiltinCapabilityCatalog()).toContainEqual(expect.objectContaining({
+      provider: 'openrouter',
+      modelId,
+      capabilities: expect.objectContaining({
+        llm: expect.objectContaining({
+          protocol: 'openrouter-chat',
+          publicReasoningMode: 'native',
+          reasoningEffortOptions: ['low', 'medium', 'high', 'xhigh', 'max'],
+          defaultReasoningEffort: 'max',
+          contextWindow: 1_000_000,
+        }),
+      }),
+    }))
   })
 
   it('derives public reasoning behavior from the production model registry', () => {
@@ -531,7 +551,7 @@ describe('provider contract - gateway dispatch (connection tests, session, capab
     })
   })
 
-  describe('GPT-5.6 reasoning effort is registry-owned and exact on the wire', () => {
+  describe('OpenRouter reasoning effort is registry-owned and exact on the wire', () => {
     it('registers Luna, Terra, and Sol with their complete OpenRouter effort set', () => {
       const catalog = listBuiltinCapabilityCatalog()
 
@@ -569,14 +589,17 @@ describe('provider contract - gateway dispatch (connection tests, session, capab
         .toThrow(AiOptionValidationError)
     })
 
-    it('preserves max in OpenRouter text and vision request bodies', async () => {
+    it.each([
+      [OPENROUTER_GPT_5_6_LUNA_MODEL_ID, { effort: 'max', summary: 'auto' }],
+      [OPENROUTER_MINIMAX_M4_MODEL_ID, { effort: 'max' }],
+    ] as const)('preserves max in %s text and vision request bodies', async (modelId, expectedReasoning) => {
       fetchMock.mockImplementation(async () => (
-        chatCompletionResponse(OPENROUTER_GPT_5_6_LUNA_MODEL_ID, 'ok')
+        chatCompletionResponse(modelId, 'ok')
       ))
       const selection = {
         provider: 'openrouter',
-        modelId: OPENROUTER_GPT_5_6_LUNA_MODEL_ID,
-        modelKey: `openrouter::${OPENROUTER_GPT_5_6_LUNA_MODEL_ID}`,
+        modelId,
+        modelKey: `openrouter::${modelId}`,
         variantSubKind: 'official' as const,
       }
       const providerConfig = {
@@ -596,7 +619,7 @@ describe('provider contract - gateway dispatch (connection tests, session, capab
       })
       await generateText({ model: textModel, prompt: 'hello', maxRetries: 0 })
       const textBody = await requestBodyOf(fetchMock.mock.calls[0] as [RequestInfo | URL, RequestInit?])
-      expect(textBody.reasoning).toEqual({ effort: 'max', summary: 'auto' })
+      expect(textBody.reasoning).toEqual(expectedReasoning)
 
       const visionModel = createAiLanguageModel({
         providerKey: 'openrouter',
@@ -619,7 +642,7 @@ describe('provider contract - gateway dispatch (connection tests, session, capab
         maxRetries: 0,
       })
       const visionBody = await requestBodyOf(fetchMock.mock.calls[1] as [RequestInfo | URL, RequestInit?])
-      expect(visionBody.reasoning).toEqual({ effort: 'max', summary: 'auto' })
+      expect(visionBody.reasoning).toEqual(expectedReasoning)
     })
 
     it('injects max into a background streaming language-model request', async () => {

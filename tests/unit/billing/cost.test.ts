@@ -40,6 +40,11 @@ describe('billing/cost charges the retail face of the provider catalog', () => {
       .toBeCloseTo(usdToRetailCredits(10, 'text') + usdToRetailCredits(50, 'text'), 6)
   })
 
+  it('charges MiniMax M4 at its OpenRouter input and output rates', () => {
+    expect(calcText('openrouter::minimax/minimax-m4', 1_000_000, 2_000_000))
+      .toBeCloseTo(usdToRetailCredits(0.8 + 2 * 3.1, 'text'), 6)
+  })
+
   it('discounts Google implicit cache hit input tokens', () => {
     // Gemini 3.5 Flash input is ¥19.44 per million; cached input bills at 10%.
     const cost = calcTextWithCache('google::gemini-3.5-flash', 1_000_000, 0, {

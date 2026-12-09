@@ -30,6 +30,7 @@ import {
 } from './video-models'
 import { OPENROUTER_HAILUO_PRICING_CATALOG_ENTRIES, OPENROUTER_SEEDANCE_2_5_PRICING } from './video-pricing'
 
+export const OPENROUTER_MINIMAX_M4_MODEL_ID = 'minimax/minimax-m4'
 export const OPENROUTER_GPT_IMAGE_2_MODEL_ID = 'openai/gpt-image-2'
 export const OPENROUTER_BANANA_PRO_IMAGE_MODEL_ID = 'google/gemini-3-pro-image'
 export const OPENROUTER_BANANA_2_IMAGE_MODEL_ID = 'google/gemini-3.1-flash-image'
@@ -292,6 +293,17 @@ export const OPENROUTER_LLM_MODEL_DEFINITIONS = [
     reasoningEffortOptions: OPENROUTER_GPT_5_6_REASONING_EFFORT_OPTIONS,
     defaultReasoningEffort: 'medium',
     contextWindow: 1_050_000,
+    showInApiConfig: true,
+    showInPlatform: true,
+  },
+  {
+    modelId: OPENROUTER_MINIMAX_M4_MODEL_ID,
+    name: 'MiniMax M4',
+    pricingUsdPerMillion: [0.8, 3.1],
+    publicReasoningMode: 'native',
+    reasoningEffortOptions: ['low', 'medium', 'high', 'xhigh', 'max'],
+    defaultReasoningEffort: 'max',
+    contextWindow: 1_000_000,
     showInApiConfig: true,
     showInPlatform: true,
   },
